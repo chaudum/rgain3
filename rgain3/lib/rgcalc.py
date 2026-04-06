@@ -120,9 +120,8 @@ class ReplayGain(GObject.GObject):
         if elem is None:
             # that element couldn't be created, maybe because plugins are
             # missing?
-            raise MissingPluginsError("failed to construct pipeline (did you "
-                                      "install all necessary GStreamer "
-                                      "plugins?)")
+            raise MissingPluginsError(
+                "failed to construct pipeline (did you install all necessary GStreamer plugins?)")
         else:
             return elem
 
