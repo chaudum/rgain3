@@ -131,21 +131,28 @@ class ReplayGain(GObject.GObject):
         self.pipe = Gst.Pipeline()
 
         # elements
-        self.src = self._check_elem(Gst.ElementFactory.make("filesrc", "src"))
+        self.src = self._check_elem(
+            Gst.ElementFactory.make("filesrc", "src"))
         self.pipe.add(self.src)
-        self.decbin = self._check_elem(Gst.ElementFactory.make("decodebin",
-                                                               "decbin"))
+
+        self.decbin = self._check_elem(
+            Gst.ElementFactory.make("decodebin", "decbin"))
         self.pipe.add(self.decbin)
-        self.conv = self._check_elem(Gst.ElementFactory.make("audioconvert",
-                                                             "conv"))
+
+        self.conv = self._check_elem(
+            Gst.ElementFactory.make("audioconvert", "conv"))
         self.pipe.add(self.conv)
-        self.res = self._check_elem(Gst.ElementFactory.make("audioresample",
-                                                            "res"))
+
+        self.res = self._check_elem(
+            Gst.ElementFactory.make("audioresample", "res"))
         self.pipe.add(self.res)
-        self.rg = self._check_elem(Gst.ElementFactory.make("rganalysis", "rg"))
+
+        self.rg = self._check_elem(
+            Gst.ElementFactory.make("rganalysis", "rg"))
         self.pipe.add(self.rg)
-        self.sink = self._check_elem(Gst.ElementFactory.make("fakesink",
-                                                             "sink"))
+
+        self.sink = self._check_elem(
+            Gst.ElementFactory.make("fakesink", "sink"))
         self.pipe.add(self.sink)
 
         # Set num-tracks to the number of files we have to process so they're
