@@ -56,14 +56,26 @@ class ReplayGain(GObject.GObject):
     """
 
     __gsignals__ = {
-        "all-finished": (GObject.SignalFlags.RUN_LAST, GObject.TYPE_NONE,
-                         (GObject.TYPE_PYOBJECT, GObject.TYPE_PYOBJECT)),
-        "track-started": (GObject.SignalFlags.RUN_LAST, GObject.TYPE_NONE,
-                          (GObject.TYPE_STRING,)),
-        "track-finished": (GObject.SignalFlags.RUN_LAST, GObject.TYPE_NONE,
-                           (GObject.TYPE_STRING, GObject.TYPE_PYOBJECT)),
-        "error": (GObject.SignalFlags.RUN_LAST, GObject.TYPE_NONE,
-                  (GObject.TYPE_PYOBJECT,)),
+        "all-finished": (
+            GObject.SignalFlags.RUN_LAST,  # flag
+            GObject.TYPE_NONE,  # return type
+            (GObject.TYPE_PYOBJECT, GObject.TYPE_PYOBJECT),  # arguments
+        ),
+        "track-started": (
+            GObject.SignalFlags.RUN_LAST,
+            GObject.TYPE_NONE,
+            (GObject.TYPE_STRING,)
+        ),
+        "track-finished": (
+            GObject.SignalFlags.RUN_LAST,
+            GObject.TYPE_NONE,
+            (GObject.TYPE_STRING, GObject.TYPE_PYOBJECT)
+        ),
+        "error": (
+            GObject.SignalFlags.RUN_LAST,
+            GObject.TYPE_NONE,
+            (GObject.TYPE_PYOBJECT,)
+        ),
     }
 
     def __init__(self, files, force=False, ref_lvl=89):
