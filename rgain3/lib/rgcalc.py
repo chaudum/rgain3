@@ -78,22 +78,19 @@ class ReplayGain(GObject.GObject):
         ),
     }
 
-    def __init__(self, files, force=False, ref_lvl=89):
+    def __init__(self, files, ref_lvl=89):
         super().__init__()
         self.files = files
         self.ref_lvl = ref_lvl
 
         # TODO: force is apparently unused now. Should remove it in a cleanup.
-
         self._setup_pipeline()
-        self._setup_rg_elem()
 
         self._files_iter = iter(self.files)
 
         # this holds all track gain data
         self.track_data = {}
-        self.album_data = GainData(0, ref_level=self.ref_lvl,
-                                   gain_type=GainType.TP_ALBUM)
+        self.album_data = GainData(0, ref_level=self.ref_lvl, gain_type=GainType.TP_ALBUM)
 
     def start(self):
         """Start processing.
@@ -157,6 +154,9 @@ class ReplayGain(GObject.GObject):
         # Set num-tracks to the number of files we have to process so they're
         # all treated as one album. Fixes #8.
         self.rg.set_property("num-tracks", len(self.files))
+        # there's no way to specify 'forced', as it's usually useless
+        self.rg.set_property("forced", True)
+        self.rg.set_property("reference-level", self.ref_lvl)
 
         # link
         self.src.link(self.decbin)
@@ -169,11 +169,6 @@ class ReplayGain(GObject.GObject):
         bus = self.pipe.get_bus()
         bus.add_signal_watch()
         bus.connect("message", self._on_message)
-
-    def _setup_rg_elem(self):
-        # there's no way to specify 'forced', as it's usually useless
-        self.rg.set_property("forced", True)
-        self.rg.set_property("reference-level", self.ref_lvl)
 
     def _next_file(self):
         """Load the next file to analyze.
@@ -278,14 +273,14 @@ def calculate(*args, **kwargs):
     def on_error(evsrc, exc):
         exc_slot[0] = exc
         loop.quit()
+
     rg = ReplayGain(*args, **kwargs)
-    with util.gobject_signals(
-            rg,
-            ("all-finished", on_finished),
-            ("error", on_error),):
+    with util.gobject_signals(rg, ("all-finished", on_finished), ("error", on_error)):
         loop = GLib.MainLoop()
         rg.start()
         loop.run()
+
     if exc_slot[0] is not None:
         raise exc_slot[0]
+
     return (rg.track_data, rg.album_data)

@@ -43,7 +43,7 @@ def calculate_gain(files, ref_level):
         exc_slot[0] = exc
         loop.quit()
 
-    rg = rgcalc.ReplayGain(files, True, ref_level)
+    rg = rgcalc.ReplayGain(files, ref_level)
     with util.gobject_signals(rg,
                               ("all-finished", on_finished),
                               ("track-started", on_trk_started),
