@@ -56,32 +56,41 @@ class ReplayGain(GObject.GObject):
     """
 
     __gsignals__ = {
-        "all-finished": (GObject.SignalFlags.RUN_LAST, GObject.TYPE_NONE,
-                         (GObject.TYPE_PYOBJECT, GObject.TYPE_PYOBJECT)),
-        "track-started": (GObject.SignalFlags.RUN_LAST, GObject.TYPE_NONE,
-                          (GObject.TYPE_STRING,)),
-        "track-finished": (GObject.SignalFlags.RUN_LAST, GObject.TYPE_NONE,
-                           (GObject.TYPE_STRING, GObject.TYPE_PYOBJECT)),
-        "error": (GObject.SignalFlags.RUN_LAST, GObject.TYPE_NONE,
-                  (GObject.TYPE_PYOBJECT,)),
+        "all-finished": (
+            GObject.SignalFlags.RUN_LAST,  # flag
+            GObject.TYPE_NONE,  # return type
+            (GObject.TYPE_PYOBJECT, GObject.TYPE_PYOBJECT),  # arguments
+        ),
+        "track-started": (
+            GObject.SignalFlags.RUN_LAST,
+            GObject.TYPE_NONE,
+            (GObject.TYPE_STRING,)
+        ),
+        "track-finished": (
+            GObject.SignalFlags.RUN_LAST,
+            GObject.TYPE_NONE,
+            (GObject.TYPE_STRING, GObject.TYPE_PYOBJECT)
+        ),
+        "error": (
+            GObject.SignalFlags.RUN_LAST,
+            GObject.TYPE_NONE,
+            (GObject.TYPE_PYOBJECT,)
+        ),
     }
 
-    def __init__(self, files, force=False, ref_lvl=89):
+    def __init__(self, files, ref_lvl=89):
         super().__init__()
         self.files = files
         self.ref_lvl = ref_lvl
 
         # TODO: force is apparently unused now. Should remove it in a cleanup.
-
         self._setup_pipeline()
-        self._setup_rg_elem()
 
         self._files_iter = iter(self.files)
 
         # this holds all track gain data
         self.track_data = {}
-        self.album_data = GainData(0, ref_level=self.ref_lvl,
-                                   gain_type=GainType.TP_ALBUM)
+        self.album_data = GainData(0, ref_level=self.ref_lvl, gain_type=GainType.TP_ALBUM)
 
     def start(self):
         """Start processing.
@@ -108,9 +117,8 @@ class ReplayGain(GObject.GObject):
         if elem is None:
             # that element couldn't be created, maybe because plugins are
             # missing?
-            raise MissingPluginsError("failed to construct pipeline (did you "
-                                      "install all necessary GStreamer "
-                                      "plugins?)")
+            raise MissingPluginsError(
+                "failed to construct pipeline (did you install all necessary GStreamer plugins?)")
         else:
             return elem
 
@@ -119,26 +127,36 @@ class ReplayGain(GObject.GObject):
         self.pipe = Gst.Pipeline()
 
         # elements
-        self.src = self._check_elem(Gst.ElementFactory.make("filesrc", "src"))
+        self.src = self._check_elem(
+            Gst.ElementFactory.make("filesrc", "src"))
         self.pipe.add(self.src)
-        self.decbin = self._check_elem(Gst.ElementFactory.make("decodebin",
-                                                               "decbin"))
+
+        self.decbin = self._check_elem(
+            Gst.ElementFactory.make("decodebin", "decbin"))
         self.pipe.add(self.decbin)
-        self.conv = self._check_elem(Gst.ElementFactory.make("audioconvert",
-                                                             "conv"))
+
+        self.conv = self._check_elem(
+            Gst.ElementFactory.make("audioconvert", "conv"))
         self.pipe.add(self.conv)
-        self.res = self._check_elem(Gst.ElementFactory.make("audioresample",
-                                                            "res"))
+
+        self.res = self._check_elem(
+            Gst.ElementFactory.make("audioresample", "res"))
         self.pipe.add(self.res)
-        self.rg = self._check_elem(Gst.ElementFactory.make("rganalysis", "rg"))
+
+        self.rg = self._check_elem(
+            Gst.ElementFactory.make("rganalysis", "rg"))
         self.pipe.add(self.rg)
-        self.sink = self._check_elem(Gst.ElementFactory.make("fakesink",
-                                                             "sink"))
+
+        self.sink = self._check_elem(
+            Gst.ElementFactory.make("fakesink", "sink"))
         self.pipe.add(self.sink)
 
         # Set num-tracks to the number of files we have to process so they're
         # all treated as one album. Fixes #8.
         self.rg.set_property("num-tracks", len(self.files))
+        # there's no way to specify 'forced', as it's usually useless
+        self.rg.set_property("forced", True)
+        self.rg.set_property("reference-level", self.ref_lvl)
 
         # link
         self.src.link(self.decbin)
@@ -151,11 +169,6 @@ class ReplayGain(GObject.GObject):
         bus = self.pipe.get_bus()
         bus.add_signal_watch()
         bus.connect("message", self._on_message)
-
-    def _setup_rg_elem(self):
-        # there's no way to specify 'forced', as it's usually useless
-        self.rg.set_property("forced", True)
-        self.rg.set_property("reference-level", self.ref_lvl)
 
     def _next_file(self):
         """Load the next file to analyze.
@@ -260,14 +273,14 @@ def calculate(*args, **kwargs):
     def on_error(evsrc, exc):
         exc_slot[0] = exc
         loop.quit()
+
     rg = ReplayGain(*args, **kwargs)
-    with util.gobject_signals(
-            rg,
-            ("all-finished", on_finished),
-            ("error", on_error),):
+    with util.gobject_signals(rg, ("all-finished", on_finished), ("error", on_error)):
         loop = GLib.MainLoop()
         rg.start()
         loop.run()
+
     if exc_slot[0] is not None:
         raise exc_slot[0]
+
     return (rg.track_data, rg.album_data)
